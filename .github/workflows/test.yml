@@ -18,7 +18,16 @@ jobs:
 
       - name: Start the fixture IL Co service
         shell: bash
-        run: node mock-il-co.mjs > mock-il-co.log 2>&1 &
+        run: |
+          node mock-il-co.mjs > mock-il-co.log 2>&1 &
+          for attempt in $(seq 1 50); do
+            if curl --silent --output /dev/null http://127.0.0.1:8123/; then
+              exit 0
+            fi
+            sleep 0.1
+          done
+          cat mock-il-co.log
+          exit 1
 
       - name: Run the handoff action
         id: handoff
