@@ -1,0 +1,25 @@
+name: IL Co handoff
+description: Comment a cited handoff on a pull request when it changes hands. Public repositories; no sign-in.
+author: IL Co
+branding:
+  icon: git-pull-request
+  color: purple
+
+inputs:
+  github-token:
+    description: Token that may write pull request comments.
+    default: ${{ github.token }}
+  pr-number:
+    description: Pull request to hand off. Defaults to the one in the triggering event.
+    default: ''
+  il-co-url:
+    description: IL Co site. Change only to test against another deployment.
+    default: https://ilco.ilconcetto.org
+
+outputs:
+  outcome:
+    description: posted, updated, or skipped.
+
+runs:
+  using: node20
+  main: comment.mjs

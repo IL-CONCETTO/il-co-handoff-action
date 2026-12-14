@@ -1,0 +1,34 @@
+name: Test handoff action
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr-number:
+        description: Pull request number in this repository
+        required: true
+
+permissions:
+  pull-requests: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the fixture IL Co service
+        shell: bash
+        run: node mock-il-co.mjs > mock-il-co.log 2>&1 &
+
+      - name: Run the handoff action
+        id: handoff
+        uses: ./
+        with:
+          il-co-url: http://127.0.0.1:8123
+          pr-number: ${{ inputs.pr-number }}
+
+      - name: Verify the action posted or updated its comment
+        shell: bash
+        run: |
+          outcome='${{ steps.handoff.outputs.outcome }}'
+          test "$outcome" = posted -o "$outcome" = updated
