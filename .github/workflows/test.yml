@@ -18,7 +18,16 @@ jobs:
 
       - name: Start the fixture IL Co service
         shell: bash
-        run: node mock-il-co.mjs > mock-il-co.log 2>&1 &
+        run: |
+          node mock-il-co.mjs > mock-il-co.log 2>&1 &
+          for attempt in $(seq 1 50); do
+            if curl --silent --output /dev/null http://127.0.0.1:8123/; then
+              exit 0
+            fi
+            sleep 0.1
+          done
+          cat mock-il-co.log
+          exit 1
 
       - name: Run the handoff action
         id: handoff
@@ -27,8 +36,26 @@ jobs:
           il-co-url: http://127.0.0.1:8123
           pr-number: ${{ inputs.pr-number }}
 
-      - name: Verify the action posted or updated its comment
+      - name: Run the handoff action again
+        id: handoff-update
+        uses: ./
+        with:
+          il-co-url: http://127.0.0.1:8123
+          pr-number: ${{ inputs.pr-number }}
+
+      - name: Run the published handoff action
+        id: handoff-published
+        uses: IL-CONCETTO/il-co-handoff-action@v1
+        with:
+          il-co-url: http://127.0.0.1:8123
+          pr-number: ${{ inputs.pr-number }}
+
+      - name: Verify the local and published actions update one comment
         shell: bash
         run: |
-          outcome='${{ steps.handoff.outputs.outcome }}'
-          test "$outcome" = posted -o "$outcome" = updated
+          first='${{ steps.handoff.outputs.outcome }}'
+          second='${{ steps.handoff-update.outputs.outcome }}'
+          published='${{ steps.handoff-published.outputs.outcome }}'
+          test "$first" = posted -o "$first" = updated
+          test "$second" = updated
+          test "$published" = updated
