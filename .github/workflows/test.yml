@@ -27,8 +27,17 @@ jobs:
           il-co-url: http://127.0.0.1:8123
           pr-number: ${{ inputs.pr-number }}
 
-      - name: Verify the action posted or updated its comment
+      - name: Run the handoff action again
+        id: handoff-update
+        uses: ./
+        with:
+          il-co-url: http://127.0.0.1:8123
+          pr-number: ${{ inputs.pr-number }}
+
+      - name: Verify the action posted then updated one comment
         shell: bash
         run: |
-          outcome='${{ steps.handoff.outputs.outcome }}'
-          test "$outcome" = posted -o "$outcome" = updated
+          first='${{ steps.handoff.outputs.outcome }}'
+          second='${{ steps.handoff-update.outputs.outcome }}'
+          test "$first" = posted -o "$first" = updated
+          test "$second" = updated
