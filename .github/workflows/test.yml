@@ -43,10 +43,19 @@ jobs:
           il-co-url: http://127.0.0.1:8123
           pr-number: ${{ inputs.pr-number }}
 
-      - name: Verify the action posted then updated one comment
+      - name: Run the published handoff action
+        id: handoff-published
+        uses: IL-CONCETTO/il-co-handoff-action@v1
+        with:
+          il-co-url: http://127.0.0.1:8123
+          pr-number: ${{ inputs.pr-number }}
+
+      - name: Verify the local and published actions update one comment
         shell: bash
         run: |
           first='${{ steps.handoff.outputs.outcome }}'
           second='${{ steps.handoff-update.outputs.outcome }}'
+          published='${{ steps.handoff-published.outputs.outcome }}'
           test "$first" = posted -o "$first" = updated
           test "$second" = updated
+          test "$published" = updated
